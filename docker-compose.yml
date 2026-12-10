@@ -1,0 +1,25 @@
+services:
+  docktab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: docktab:latest
+    container_name: docktab
+    restart: unless-stopped
+    ports:
+      - "3777:3777"
+    volumes:
+      # Docker Socket (Linux / VDS)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Persistent SQLite metrics & settings
+      - docktab_data:/app/server/data
+    environment:
+      - PORT=3777
+      - NODE_ENV=production
+      - MODE=master
+      - TZ=Europe/Istanbul
+
+volumes:
+  docktab_data:
+    driver: local
+
