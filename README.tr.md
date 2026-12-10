@@ -36,10 +36,7 @@ Bir `docker-compose.yml` dosyası oluşturun (veya depoyu klonlayın) ve DockTab
 ```yaml
 services:
   docktab:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: docktab:latest
+    image: ghcr.io/tugrauysl/docktab:latest
     container_name: docktab
     restart: unless-stopped
     ports:
@@ -58,10 +55,10 @@ volumes:
     driver: local
 ```
 
-Konteyneri derleyip ayağa kaldırın:
+Hazır imajı çekip konteyneri ayağa kaldırın:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 Tarayıcınızdan `http://sunucu-ip-adresiniz:3777` adresine girerek İlk Kurulum Sihirbazı üzerinden yönetici hesabınızı oluşturabilirsiniz.
@@ -70,7 +67,7 @@ Tarayıcınızdan `http://sunucu-ip-adresiniz:3777` adresine girerek İlk Kurulu
 
 ## Docker Run ile Hızlı Başlangıç
 
-`docktab:latest` imajını oluşturduysanız tek komutla başlatabilirsiniz:
+DockTab'i GitHub Container Registry üzerinden tek komutla doğrudan başlatabilirsiniz:
 
 ```bash
 docker run -d \
@@ -82,7 +79,7 @@ docker run -d \
   -e PORT=3777 \
   -e NODE_ENV=production \
   -e MODE=master \
-  docktab:latest
+  ghcr.io/tugrauysl/docktab:latest
 ```
 
 ---
@@ -103,7 +100,7 @@ docker run -d \
   -e MODE=agent \
   -e MASTER_URL=wss://your-master-domain \
   -e AGENT_TOKEN=dt_agent_uretilen_token \
-  docktab:latest
+  ghcr.io/tugrauysl/docktab:latest
 ```
 
 Bağlantı kurulduğunda uzak sunucu üst menüdeki sunucu seçicisinde görünür; canlı metrikler, loglar ve konteyner aksiyonları Master paneli üzerinden yönetilebilir.

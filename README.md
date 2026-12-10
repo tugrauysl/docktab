@@ -36,10 +36,7 @@ Create a `docker-compose.yml` file (or clone this repository) and start DockTab:
 ```yaml
 services:
   docktab:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: docktab:latest
+    image: ghcr.io/tugrauysl/docktab:latest
     container_name: docktab
     restart: unless-stopped
     ports:
@@ -58,10 +55,10 @@ volumes:
     driver: local
 ```
 
-Build and launch the container:
+Pull the image and launch the container:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 Open DockTab in your browser at `http://your-server-ip:3777` and complete the Initial Setup Wizard to create your administrator account.
@@ -70,7 +67,7 @@ Open DockTab in your browser at `http://your-server-ip:3777` and complete the In
 
 ## Quick Start with Docker Run
 
-If you already built the `docktab:latest` image, you can start DockTab with a single command:
+Start DockTab directly from GitHub Container Registry with a single command:
 
 ```bash
 docker run -d \
@@ -82,7 +79,7 @@ docker run -d \
   -e PORT=3777 \
   -e NODE_ENV=production \
   -e MODE=master \
-  docktab:latest
+  ghcr.io/tugrauysl/docktab:latest
 ```
 
 ---
@@ -103,7 +100,7 @@ docker run -d \
   -e MODE=agent \
   -e MASTER_URL=wss://your-master-domain \
   -e AGENT_TOKEN=dt_agent_your_generated_token \
-  docktab:latest
+  ghcr.io/tugrauysl/docktab:latest
 ```
 
 Once connected, the remote server appears in the node switcher and streams live container metrics, logs, and container actions through the Master dashboard.

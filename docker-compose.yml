@@ -1,9 +1,6 @@
 services:
   docktab:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: docktab:latest
+    image: ghcr.io/tugrauysl/docktab:latest
     container_name: docktab
     restart: unless-stopped
     ports:
