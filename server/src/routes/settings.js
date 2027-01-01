@@ -1,6 +1,7 @@
 import express from 'express';
 import { SettingsDB, AlertsDB } from '../db/database.js';
 import { alertService } from '../services/alert.service.js';
+import { authService } from '../services/auth.service.js';
 
 const router = express.Router();
 
@@ -12,6 +13,18 @@ router.get('/', (req, res) => {
     delete all.admin_password; // Never leak hashed password
     delete all.jwt_secret;
     delete all.smtp_pass;
+
+    const isOwner = req.user?.role === 'owner';
+    if (!isOwner) {
+      delete all.discord_webhook_url;
+      delete all.telegram_bot_token;
+      delete all.telegram_chat_id;
+      delete all.slack_webhook_url;
+      delete all.smtp_host;
+      delete all.smtp_port;
+      delete all.smtp_user;
+      delete all.smtp_from;
+    }
 
     const detectedOsTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const configuredServerTimezone = all.server_timezone || 'Europe/Istanbul';
@@ -42,7 +55,7 @@ router.post('/', (req, res) => {
       'appearance_density'
     ];
 
-    const adminOnlyKeys = [
+    const ownerOnlyKeys = [
       'discord_webhook_url',
       'telegram_bot_token',
       'telegram_chat_id',
@@ -63,12 +76,12 @@ router.post('/', (req, res) => {
       'smtp_from'
     ];
 
-    const isAdmin = req.user?.role === 'admin';
-    const allowedKeys = isAdmin ? [...uiOnlyKeys, ...adminOnlyKeys] : uiOnlyKeys;
+    const isOwner = req.user?.role === 'owner';
+    const allowedKeys = isOwner ? [...uiOnlyKeys, ...ownerOnlyKeys] : uiOnlyKeys;
 
-    const hasForbiddenAttempt = !isAdmin && adminOnlyKeys.some((k) => req.body[k] !== undefined);
+    const hasForbiddenAttempt = !isOwner && ownerOnlyKeys.some((k) => req.body[k] !== undefined);
     if (hasForbiddenAttempt) {
-      return res.status(403).json({ error: 'Sistem ve bildirim ayarlarını yalnızca Admin değiştirebilir.' });
+      return res.status(403).json({ error: 'Sistem ve bildirim ayarlarını yalnızca Kurucu Yönetici (Owner) değiştirebilir.' });
     }
 
     const updates = {};
@@ -101,8 +114,8 @@ router.post('/', (req, res) => {
   }
 });
 
-// Send test webhook notification
-router.post('/test-notification', async (req, res) => {
+// Send test webhook notification (Owner only)
+router.post('/test-notification', authService.requireOwner(), async (req, res) => {
   try {
     const { channel } = req.body; // 'discord', 'telegram', 'slack', or 'all'
     const results = await alertService.sendTestNotification(channel || 'all');
@@ -112,8 +125,8 @@ router.post('/test-notification', async (req, res) => {
   }
 });
 
-// Auto-detect Telegram Chat ID from recent messages sent to the bot
-router.post('/telegram-get-chat-id', async (req, res) => {
+// Auto-detect Telegram Chat ID from recent messages sent to the bot (Owner only)
+router.post('/telegram-get-chat-id', authService.requireOwner(), async (req, res) => {
   const { botToken } = req.body;
   if (!botToken) {
     return res.status(400).json({ error: 'Önce bot tokeninizi girmelisiniz.' });

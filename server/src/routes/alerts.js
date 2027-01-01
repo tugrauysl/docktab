@@ -25,8 +25,8 @@ router.get('/rules', (req, res) => {
   }
 });
 
-// Update alert rule (Admin only)
-router.put('/rules/:id', authService.requireAdmin(), (req, res) => {
+// Update alert rule (Owner only)
+router.put('/rules/:id', authService.requireOwner(), (req, res) => {
   try {
     const { id } = req.params;
     const { threshold, enabled } = req.body;

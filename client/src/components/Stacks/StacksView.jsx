@@ -15,7 +15,7 @@ import AnimatedNumber from '../AnimatedNumber';
 export default function StacksView({ onOpenLogs, onOpenMetrics }) {
   const { containers = [], performAction, showToast, currentUser, t } = useDock();
   const [expandedStacks, setExpandedStacks] = useState({});
-  const isAdmin = currentUser?.role === 'admin';
+  const canManageContainers = currentUser?.role === 'owner' || currentUser?.role === 'admin';
 
   const safeContainers = Array.isArray(containers) ? containers : [];
 
@@ -139,7 +139,7 @@ export default function StacksView({ onOpenLogs, onOpenMetrics }) {
                   </div>
                 </div>
 
-                {isAdmin && (
+                {canManageContainers && (
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => handleStackRestart(stackName, stackContainers)}
@@ -259,7 +259,7 @@ export default function StacksView({ onOpenLogs, onOpenMetrics }) {
                             >
                               <Terminal size={13} />
                             </button>
-                            {isAdmin && (
+                            {canManageContainers && (
                               <>
                                 {isRunning ? (
                                   <>

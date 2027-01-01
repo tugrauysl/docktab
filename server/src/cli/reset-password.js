@@ -88,8 +88,8 @@ async function main() {
       UsersDB.updatePasswordById(existing.id, hash);
       console.log(`[OK] Password for "${existing.username}" updated with bcrypt.\n`);
     } else if (users.length === 0) {
-      UsersDB.create({ username: targetUsername, email: '', passwordHash: hash, role: 'admin' });
-      console.log(`[OK] Initial admin account ("${targetUsername}") created.\n`);
+      UsersDB.create({ username: targetUsername, email: '', passwordHash: hash, role: 'owner' });
+      console.log(`[OK] Initial owner account ("${targetUsername}") created.\n`);
     } else {
       console.error(`[ERROR] No registered user found with username "${targetUsername}".`);
       console.log('Existing users:', users.map((u) => u.username).join(', '));
@@ -117,9 +117,9 @@ async function main() {
 
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(pwd1, salt);
-    UsersDB.create({ username: rawUsername, email: '', passwordHash: hash, role: 'admin' });
+    UsersDB.create({ username: rawUsername, email: '', passwordHash: hash, role: 'owner' });
 
-    console.log(`\n[OK] Admin account "${rawUsername}" created and password saved with bcrypt.\n`);
+    console.log(`\n[OK] Owner account "${rawUsername}" created and password saved with bcrypt.\n`);
     process.exit(0);
   }
 

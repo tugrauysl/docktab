@@ -66,7 +66,8 @@ export default function DashboardView({ onOpenLogs, onOpenMetrics }) {
 
   const activeAccentHex = ACCENT_HEX[appearance?.accent] || '#5CDD8B';
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isOwner = currentUser?.role === 'owner';
+  const canManageContainers = isOwner || currentUser?.role === 'admin';
 
   // View mode: 'split' (Uptime Kuma Split View) or 'grid' (Square Cards Grid)
   const [viewMode, setViewMode] = useState(
@@ -438,7 +439,7 @@ export default function DashboardView({ onOpenLogs, onOpenMetrics }) {
                 );
               })}
             </div>
-            {isAdmin && (
+            {isOwner && (
               <div className="mt-1 pt-1 border-t border-white/[0.08]">
                 <button
                   type="button"
@@ -849,7 +850,7 @@ export default function DashboardView({ onOpenLogs, onOpenMetrics }) {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap shrink-0">
-                {isAdmin && (
+                {canManageContainers && (
                   <>
                     {detailIsRunning ? (
                       <>

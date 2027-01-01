@@ -62,7 +62,7 @@ router.post('/setup', async (req, res) => {
       username: cleanUsername,
       email: cleanEmail,
       passwordHash,
-      role: 'admin'
+      role: 'owner'
     });
     UsersDB.touchLastLogin(created.id);
 
@@ -156,8 +156,8 @@ router.post('/change-password', async (req, res) => {
   }
 });
 
-// Admin Only: List all users
-router.get('/users', authService.requireAdmin(), (req, res) => {
+// Owner Only: List all users
+router.get('/users', authService.requireOwner(), (req, res) => {
   try {
     const users = UsersDB.listAll();
     res.json({ users });
@@ -166,8 +166,8 @@ router.get('/users', authService.requireAdmin(), (req, res) => {
   }
 });
 
-// Admin Only: Create a new user from inside the panel
-router.post('/users', authService.requireAdmin(), async (req, res) => {
+// Owner Only: Create a new user from inside the panel
+router.post('/users', authService.requireOwner(), async (req, res) => {
   try {
     const { username, email, password, role } = req.body || {};
     const cleanUsername = String(username || '').trim();
@@ -211,8 +211,8 @@ router.post('/users', authService.requireAdmin(), async (req, res) => {
   }
 });
 
-// Admin Only: Update user role or reset another user's password
-router.put('/users/:id', authService.requireAdmin(), async (req, res) => {
+// Owner Only: Update user role or reset another user's password
+router.put('/users/:id', authService.requireOwner(), async (req, res) => {
   try {
     const targetId = Number(req.params.id);
     const targetUser = UsersDB.findById(targetId);
@@ -223,8 +223,11 @@ router.put('/users/:id', authService.requireAdmin(), async (req, res) => {
     const { role, newPassword } = req.body || {};
 
     if (role && role !== targetUser.role) {
-      if (targetUser.role === 'admin' && role !== 'admin' && UsersDB.countAdmins() <= 1) {
-        return res.status(400).json({ error: 'Sistemdeki son Yönetici (Admin) yetkisi kaldırılamaz.' });
+      if (targetUser.role === 'owner') {
+        return res.status(403).json({ error: 'Kurucu (Owner) hesabının rolü değiştirilemez.' });
+      }
+      if (role === 'owner') {
+        return res.status(403).json({ error: 'Panel üzerinden ek Kurucu (Owner) hesabı atanamaz.' });
       }
       UsersDB.updateRole(targetId, role);
     }
@@ -243,8 +246,8 @@ router.put('/users/:id', authService.requireAdmin(), async (req, res) => {
   }
 });
 
-// Admin Only: Delete a user
-router.delete('/users/:id', authService.requireAdmin(), (req, res) => {
+// Owner Only: Delete a user
+router.delete('/users/:id', authService.requireOwner(), (req, res) => {
   try {
     const targetId = Number(req.params.id);
     if (targetId === Number(req.user.id)) {
@@ -256,8 +259,8 @@ router.delete('/users/:id', authService.requireAdmin(), (req, res) => {
       return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
     }
 
-    if (targetUser.role === 'admin' && UsersDB.countAdmins() <= 1) {
-      return res.status(400).json({ error: 'Sistemdeki son Yönetici (Admin) hesabı silinemez.' });
+    if (targetUser.role === 'owner') {
+      return res.status(403).json({ error: 'Kurucu (Owner) hesabı silinemez.' });
     }
 
     UsersDB.deleteById(targetId);

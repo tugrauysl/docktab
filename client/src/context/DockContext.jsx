@@ -325,7 +325,7 @@ export const DockProvider = ({ children }) => {
     if (authenticated) {
       try {
         const payload = { display_timezone: next.displayTimezone };
-        if (currentUser?.role === 'admin') {
+        if (currentUser?.role === 'owner') {
           payload.server_timezone = next.serverTimezone;
         }
         await axios.post('/api/settings', payload);

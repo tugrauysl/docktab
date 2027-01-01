@@ -18,7 +18,7 @@ import { formatDateTime } from '../../utils/time';
 
 export default function AlertsView() {
   const { showToast, openSettings, timezones, currentUser, t } = useDock();
-  const isAdmin = currentUser?.role === 'admin';
+  const isOwner = currentUser?.role === 'owner';
 
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +127,7 @@ export default function AlertsView() {
             <span>{t('Yenile', 'Refresh')}</span>
           </button>
 
-          {isAdmin && (
+          {isOwner && (
             <button
               type="button"
               onClick={() => openSettings('notifications')}

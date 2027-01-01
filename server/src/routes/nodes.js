@@ -7,12 +7,12 @@ const router = express.Router();
 // List all nodes (Local + Registered Remote Agents)
 router.get('/', (req, res) => {
   try {
-    const isAdmin = req.user?.role === 'admin';
+    const isOwner = req.user?.role === 'owner';
     const rawNodes = agentHubService.getNodesListForUi();
 
-    // Only expose agent token to admin users
+    // Only expose agent token to owner users
     const nodes = rawNodes.map((n) => {
-      if (isAdmin) return n;
+      if (isOwner) return n;
       const { token, ...publicNode } = n;
       return publicNode;
     });
@@ -23,8 +23,8 @@ router.get('/', (req, res) => {
   }
 });
 
-// Create a new remote node & generate AGENT_TOKEN (Admin only)
-router.post('/', authService.requireAdmin(), (req, res) => {
+// Create a new remote node & generate AGENT_TOKEN (Owner only)
+router.post('/', authService.requireOwner(), (req, res) => {
   try {
     const name = String(req.body?.name || '').trim();
     if (!name || name.length < 2) {
@@ -42,8 +42,8 @@ router.post('/', authService.requireAdmin(), (req, res) => {
   }
 });
 
-// Delete a remote node (Admin only)
-router.delete('/:id', authService.requireAdmin(), (req, res) => {
+// Delete a remote node (Owner only)
+router.delete('/:id', authService.requireOwner(), (req, res) => {
   try {
     const { id } = req.params;
     if (id === 'local') {

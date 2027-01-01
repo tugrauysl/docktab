@@ -92,11 +92,22 @@ class AuthService {
     };
   }
 
+  requireOwner() {
+    return (req, res, next) => {
+      if (!req.user || req.user.role !== 'owner') {
+        return res.status(403).json({
+          error: 'Bu işlem yalnızca Kurucu Yönetici (Owner) hesabı tarafından yapılabilir.'
+        });
+      }
+      next();
+    };
+  }
+
   requireAdmin() {
     return (req, res, next) => {
-      if (!req.user || req.user.role !== 'admin') {
+      if (!req.user || (req.user.role !== 'owner' && req.user.role !== 'admin')) {
         return res.status(403).json({
-          error: 'Bu işlem yalnızca Yönetici (Admin) yetkisine sahip kullanıcılar tarafından yapılabilir.'
+          error: 'Bu işlem yalnızca Kurucu (Owner) veya Yönetici (Admin) yetkisine sahip kullanıcılar tarafından yapılabilir.'
         });
       }
       next();

@@ -17,7 +17,7 @@ export default function ContainerCard({ container, onOpenLogs, onOpenMetrics, in
   const { performAction, currentUser, hostStats, timezones, t } = useDock();
   const [loadingAction, setLoadingAction] = useState(false);
   const [hoveredBeat, setHoveredBeat] = useState(null);
-  const isAdmin = currentUser?.role === 'admin';
+  const canManageContainers = currentUser?.role === 'owner' || currentUser?.role === 'admin';
 
   if (!container) return null;
 
@@ -176,7 +176,7 @@ export default function ContainerCard({ container, onOpenLogs, onOpenMetrics, in
             onClick={(e) => e.stopPropagation()}
             className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 bg-[#0B0E14] border border-white/[0.08] rounded p-0.5"
           >
-            {isAdmin && (
+            {canManageContainers && (
               <>
                 {isRunning ? (
                   <>

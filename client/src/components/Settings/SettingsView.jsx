@@ -75,8 +75,12 @@ export default function SettingsView() {
     t
   } = useDock();
 
-  const isAdmin = currentUser?.role === 'admin';
-  const activeSection = settingsSection || 'appearance';
+  const isOwner = currentUser?.role === 'owner';
+  const isAdminRole = currentUser?.role === 'admin';
+  const activeSection =
+    !isOwner && settingsSection === 'notifications'
+      ? 'appearance'
+      : settingsSection || 'appearance';
 
   // Live clock tick for timezone preview
   const [nowTs, setNowTs] = useState(() => Date.now());
@@ -169,7 +173,7 @@ export default function SettingsView() {
   }, []);
 
   const loadUsers = useCallback(async () => {
-    if (!isAdmin) return;
+    if (!isOwner) return;
     setLoadingUsers(true);
     try {
       const res = await axios.get('/api/auth/users');
@@ -179,7 +183,7 @@ export default function SettingsView() {
     } finally {
       setLoadingUsers(false);
     }
-  }, [isAdmin]);
+  }, [isOwner]);
 
   useEffect(() => {
     loadSettings();
@@ -187,13 +191,13 @@ export default function SettingsView() {
   }, [loadSettings, loadUsers]);
 
   useEffect(() => {
-    if (activeSection === 'users' && isAdmin) {
+    if (activeSection === 'users' && isOwner) {
       loadUsers();
     }
     if (activeSection === 'nodes') {
       fetchNodes();
     }
-  }, [activeSection, isAdmin, loadUsers, fetchNodes]);
+  }, [activeSection, isOwner, loadUsers, fetchNodes]);
 
   // Create new remote agent node (Admin only)
   const handleCreateNodeSubmit = async (e) => {
@@ -490,7 +494,7 @@ export default function SettingsView() {
     { id: 'nodes', label: t('Sunucular / Nodes', 'Servers / Nodes'), icon: Server },
     { id: 'timezone', label: t('Saat & Zaman Dilimi', 'Time & Timezone'), icon: Clock },
     { id: 'users', label: t('Kullanıcılar', 'Users'), icon: Users },
-    ...(isAdmin ? [{ id: 'notifications', label: t('Bildirim Sistemi', 'Notifications'), icon: Bell }] : []),
+    ...(isOwner ? [{ id: 'notifications', label: t('Bildirim Sistemi', 'Notifications'), icon: Bell }] : []),
     { id: 'system', label: t('Docker & Sistem', 'Docker & System'), icon: Shield }
   ];
 
@@ -754,8 +758,8 @@ export default function SettingsView() {
           ========================================== */}
       {activeSection === 'nodes' && (
         <div className="space-y-6 animate-in fade-in duration-150">
-          {/* Add New Remote Server Card (Admin Only) */}
-          {isAdmin && (
+          {/* Add New Remote Server Card (Owner Only) */}
+          {isOwner && (
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
                 <div className="flex items-center gap-2.5">
@@ -998,7 +1002,7 @@ export default function SettingsView() {
                         {isSelected ? t('Panoya Git', 'View Dashboard') : t('Bu Sunucuya Geç', 'Switch to Node')}
                       </button>
 
-                      {!node.isLocal && isAdmin && node.token && (
+                      {!node.isLocal && isOwner && node.token && (
                         <button
                           type="button"
                           onClick={() => setActiveSetupNode(node)}
@@ -1010,7 +1014,7 @@ export default function SettingsView() {
                         </button>
                       )}
 
-                      {!node.isLocal && isAdmin && (
+                      {!node.isLocal && isOwner && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1134,7 +1138,7 @@ export default function SettingsView() {
                   {t('Sunucu Zaman Dilimi (Telegram / Discord / Slack Bildirimleri)', 'Server Timezone (Telegram / Discord / Slack Alerts)')}
                 </label>
                 <select
-                  disabled={!isAdmin}
+                  disabled={!isOwner}
                   value={timezones.serverTimezone || 'Europe/Istanbul'}
                   onChange={(e) => {
                     updateTimezones({ serverTimezone: e.target.value });
@@ -1163,7 +1167,33 @@ export default function SettingsView() {
           ========================================== */}
       {activeSection === 'users' && (
         <div className="space-y-6 animate-in fade-in duration-150">
-          {/* Closed Registration Info + CLI Password Reset Card */}
+          {/* Role Summary Banner for non-Owner accounts */}
+          {!isOwner && (
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex items-start gap-3">
+              <Shield className={isAdminRole ? 'text-emerald-400 shrink-0 mt-0.5' : 'text-slate-400 shrink-0 mt-0.5'} size={18} />
+              <div className="space-y-1">
+                <h3 className="font-bold text-white text-sm">
+                  {isAdminRole
+                    ? t('Yönetici Hesabı (Konteyner Operatörü)', 'Admin Account (Container Operator)')
+                    : t('İzleyici Hesabı (Salt Okunur)', 'Viewer Account (Read Only)')}
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {isAdminRole
+                    ? t(
+                        'Bu hesap konteynerları başlatabilir, durdurabilir ve yeniden başlatabilir. Kullanıcı yönetimi, bildirim kanalları, sunucu (node) ekleme/silme, SMTP ve sistem ayarları yalnızca Kurucu Yönetici (Owner) hesabı tarafından değiştirilebilir.',
+                        'This account can start, stop, and restart containers. User management, notification channels, remote node management, SMTP, and system settings are restricted to the Owner account.'
+                      )
+                    : t(
+                        'Bu hesap yalnızca izleme ve log okuma yetkisine sahiptir. Konteyner aksiyonları ve sistem ayarları kilitlidir.',
+                        'This account has read-only monitoring and log viewing access. Container actions and system settings are locked.'
+                      )}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Owner Only: Closed Registration Info + CLI Password Reset Card */}
+          {isOwner && (
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -1172,8 +1202,8 @@ export default function SettingsView() {
                   <h3 className="font-bold text-white text-base">{t('Kurtarma & Kapalı Kayıt Durumu', 'Recovery & Closed Registration Status')}</h3>
                   <p className="text-xs text-slate-400">
                     {t(
-                      'Dışarıdan genel kayıt (Registration) kapalıdır. Yeni kullanıcılar yalnızca Admin tarafından eklenebilir.',
-                      'Public registration is closed. New users can only be created by an Admin.'
+                      'Dışarıdan genel kayıt (Registration) kapalıdır. Yeni kullanıcılar yalnızca Kurucu (Owner) tarafından eklenebilir.',
+                      'Public registration is closed. New users can only be created by the Owner.'
                     )}
                   </p>
                 </div>
@@ -1225,7 +1255,7 @@ export default function SettingsView() {
               </div>
             )}
 
-            {isAdmin && (
+            {isOwner && (
               <div>
                 <button
                   type="button"
@@ -1286,9 +1316,10 @@ export default function SettingsView() {
               </div>
             )}
           </div>
+          )}
 
-          {/* Admin Only: Registered Users Table & Add New User */}
-          {isAdmin && (
+          {/* Owner Only: Registered Users Table & Add New User */}
+          {isOwner && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left 2 Cols: Users Table */}
               <div className="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
@@ -1299,7 +1330,7 @@ export default function SettingsView() {
                       {t('Kayıtlı Kullanıcılar', 'Registered Users')} ({usersList.length})
                     </h3>
                   </div>
-                  <span className="text-xs text-slate-400">{t('Yalnızca Admin Yetkisi', 'Admin Only')}</span>
+                  <span className="text-xs text-slate-400">{t('Yalnızca Kurucu (Owner) Yetkisi', 'Owner Only')}</span>
                 </div>
 
                 {loadingUsers && usersList.length === 0 ? (
@@ -1308,6 +1339,7 @@ export default function SettingsView() {
                   <div className="space-y-2.5">
                     {usersList.map((u) => {
                       const isSelf = Number(u.id) === Number(currentUser?.id);
+                      const isUserOwner = u.role === 'owner';
                       const isResetting = resetTargetUserId === u.id;
 
                       return (
@@ -1326,12 +1358,14 @@ export default function SettingsView() {
                                 )}
                                 <span
                                   className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                                    u.role === 'admin'
-                                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                      : 'bg-slate-800 text-slate-300'
+                                    isUserOwner
+                                      ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                      : u.role === 'admin'
+                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                        : 'bg-slate-800 text-slate-300'
                                   }`}
                                 >
-                                  {u.role === 'admin' ? t('Admin', 'Admin') : t('Viewer (İzleyici)', 'Viewer')}
+                                  {isUserOwner ? 'OWNER' : u.role === 'admin' ? 'ADMIN' : t('Viewer (İzleyici)', 'Viewer')}
                                 </span>
                               </div>
                               <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-3 flex-wrap">
@@ -1343,16 +1377,18 @@ export default function SettingsView() {
                             </div>
 
                             <div className="flex items-center gap-2 self-end sm:self-center">
-                              <select
-                                value={u.role}
-                                disabled={isSelf}
-                                onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                                className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none disabled:opacity-50"
-                                title={t('Kullanıcı Rolü', 'User Role')}
-                              >
-                                <option value="admin">{t('Admin (Tam Yetki)', 'Admin (Full Access)')}</option>
-                                <option value="viewer">{t('Viewer (Salt Okunur)', 'Viewer (Read Only)')}</option>
-                              </select>
+                              {!isUserOwner && (
+                                <select
+                                  value={u.role}
+                                  disabled={isSelf}
+                                  onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                                  className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none disabled:opacity-50"
+                                  title={t('Kullanıcı Rolü', 'User Role')}
+                                >
+                                  <option value="admin">{t('Admin (Konteyner Kontrolü - Ayarlar Kilitli)', 'Admin (Container Control - Settings Locked)')}</option>
+                                  <option value="viewer">{t('Viewer (Salt Okunur İzleyici)', 'Viewer (Read Only)')}</option>
+                                </select>
+                              )}
 
                               <button
                                 type="button"
@@ -1367,7 +1403,7 @@ export default function SettingsView() {
                                 <span>{t('Şifre', 'Password')}</span>
                               </button>
 
-                              {!isSelf && (
+                              {!isSelf && !isUserOwner && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteUser(u)}
@@ -1456,8 +1492,8 @@ export default function SettingsView() {
                       onChange={(e) => setNewUserRole(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
                     >
-                      <option value="admin">{t('Yönetici (Admin - Tam Kontrol)', 'Admin (Full Control)')}</option>
-                      <option value="viewer">{t('İzleyici (Viewer - Salt Okunur)', 'Viewer (Read Only)')}</option>
+                      <option value="admin">{t('Admin (Konteyner Kontrolü - Ayarlar Kilitli)', 'Admin (Container Control - Settings Locked)')}</option>
+                      <option value="viewer">{t('Viewer (Salt Okunur İzleyici)', 'Viewer (Read Only)')}</option>
                     </select>
                   </div>
 
@@ -1546,9 +1582,9 @@ export default function SettingsView() {
       )}
 
       {/* ==========================================
-          4. NOTIFICATIONS & RULES SECTION (ADMIN)
+          4. NOTIFICATIONS & RULES SECTION (OWNER)
           ========================================== */}
-      {activeSection === 'notifications' && isAdmin && (
+      {activeSection === 'notifications' && isOwner && (
         <div className="space-y-6 animate-in fade-in duration-150">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
             <div className="flex flex-wrap items-center justify-between sm:justify-start gap-4">

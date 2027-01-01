@@ -302,7 +302,11 @@ export default function Navbar() {
                         {currentUser.username}
                       </span>
                       <span className="text-[10px] uppercase font-mono font-bold px-1.5 py-0.5 rounded bg-[#5CDD8B]/15 text-[#5CDD8B] border border-[#5CDD8B]/30 shrink-0">
-                        {currentUser.role === 'admin' ? 'Admin' : 'Viewer'}
+                        {currentUser.role === 'owner'
+                          ? 'Owner'
+                          : currentUser.role === 'admin'
+                            ? 'Admin'
+                            : 'Viewer'}
                       </span>
                     </div>
                     {currentUser.email && (
@@ -328,7 +332,7 @@ export default function Navbar() {
                     <span>{t('Ayarlar', 'Settings')}</span>
                   </button>
 
-                  {currentUser.role === 'admin' && (
+                  {currentUser.role === 'owner' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -352,7 +356,7 @@ export default function Navbar() {
                   >
                     <Users size={14} />
                     <span>
-                      {currentUser.role === 'admin'
+                      {currentUser.role === 'owner'
                         ? t('Kullanıcı Yönetimi', 'User Management')
                         : t('Hesap & Şifre', 'Account & Password')}
                     </span>

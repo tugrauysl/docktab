@@ -189,9 +189,19 @@ export function initDatabase() {
         'admin',
         '',
         legacyAdminPwd.value,
-        'admin'
+        'owner'
       );
       db.prepare('UPDATE settings SET value = ? WHERE key = ?').run('', 'admin_password');
+    }
+  }
+
+  // Ensure existing databases always have a primary owner account
+  const totalUsersRow = db.prepare('SELECT COUNT(*) as count FROM users').get();
+  const ownerCountRow = db.prepare("SELECT COUNT(*) as count FROM users WHERE role = 'owner'").get();
+  if (Number(totalUsersRow?.count) > 0 && Number(ownerCountRow?.count) === 0) {
+    const firstUser = db.prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1').get();
+    if (firstUser?.id) {
+      db.prepare("UPDATE users SET role = 'owner' WHERE id = ?").run(firstUser.id);
     }
   }
 
@@ -350,8 +360,12 @@ export const UsersDB = {
     const row = db.prepare('SELECT COUNT(*) as count FROM users').get();
     return row ? Number(row.count) : 0;
   },
+  countOwners() {
+    const row = db.prepare("SELECT COUNT(*) as count FROM users WHERE role = 'owner'").get();
+    return row ? Number(row.count) : 0;
+  },
   countAdmins() {
-    const row = db.prepare("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").get();
+    const row = db.prepare("SELECT COUNT(*) as count FROM users WHERE role IN ('owner', 'admin')").get();
     return row ? Number(row.count) : 0;
   },
   listAll() {
@@ -374,7 +388,7 @@ export const UsersDB = {
   create({ username, email = '', passwordHash, role = 'admin' }) {
     const cleanUsername = String(username).trim();
     const cleanEmail = String(email || '').trim();
-    const safeRole = role === 'viewer' ? 'viewer' : 'admin';
+    const safeRole = role === 'owner' ? 'owner' : role === 'viewer' ? 'viewer' : 'admin';
     const info = db
       .prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)')
       .run(cleanUsername, cleanEmail, passwordHash, safeRole);
@@ -392,7 +406,9 @@ export const UsersDB = {
   },
   updateRole(id, role) {
     const safeRole = role === 'viewer' ? 'viewer' : 'admin';
-    const info = db.prepare('UPDATE users SET role = ? WHERE id = ?').run(safeRole, Number(id));
+    const info = db
+      .prepare("UPDATE users SET role = ? WHERE id = ? AND role != 'owner'")
+      .run(safeRole, Number(id));
     return info.changes > 0;
   },
   touchLastLogin(id) {
